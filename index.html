@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Herencia · Vídeo</title>
+  <meta name="description" content="Biblioteca local de películas y series para iPhone, con la identidad Herencia.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#F0F3F6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171410" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Herencia Vídeo">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="membrete">
+    <div class="marca">
+      <div>
+        <p class="versalitas dorado">Herencia · Vídeo</p>
+        <h1>¿Vemos<span class="interrogacion">?</span></h1>
+      </div>
+      <div class="marca-derecha">
+        <img class="marca-icono" src="icons/icon-192.png" alt="" aria-hidden="true">
+        <button id="btn-tema" class="pill" type="button">Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="herramientas" aria-label="Buscar y ordenar">
+      <label class="buscador">
+        <span class="versalitas">Buscar</span>
+        <input id="busqueda" type="search" placeholder="Película, serie o episodio" autocomplete="off">
+      </label>
+      <label class="orden">
+        <span class="versalitas">Orden</span>
+        <select id="orden">
+          <option value="recientes">Recientes</option>
+          <option value="titulo">Título</option>
+          <option value="ano">Año</option>
+          <option value="duracion">Duración</option>
+        </select>
+      </label>
+    </section>
+
+    <div class="acciones-principales">
+      <p id="resumen" class="versalitas" aria-live="polite"></p>
+      <button id="btn-importar" class="pill pill-solida" type="button">+ Importar vídeos</button>
+      <input id="selector-archivos" type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v,.srt,.vtt,.ass" multiple hidden>
+    </div>
+
+    <section id="contenido" aria-live="polite"></section>
+
+    <section id="vacio" class="vacio" hidden>
+      <p class="versalitas dorado">Biblioteca vacía</p>
+      <h2>Tu cine, en el teléfono</h2>
+      <p>Importa tus MP4 o MOV desde Archivos. Quedan guardados dentro de la app para verlos sin conexión, con progreso, carteles y subtítulos.</p>
+      <button id="btn-importar-vacio" class="pill pill-solida grande" type="button">Importar vídeos</button>
+      <p class="nota">Consejo: instala primero la app en la pantalla de inicio. Después de importar, puedes borrar el original de Archivos para no duplicar espacio.</p>
+    </section>
+
+    <footer class="pie">
+      <p id="almacenamiento" class="versalitas"></p>
+      <p class="versalitas">Herencia · Vídeo</p>
+    </footer>
+  </main>
+
+  <nav class="navegacion" aria-label="Secciones">
+    <button type="button" data-vista="inicio" class="activa"><span>Inicio</span></button>
+    <button type="button" data-vista="peliculas"><span>Películas</span></button>
+    <button type="button" data-vista="series"><span>Series</span></button>
+    <button type="button" data-vista="ajustes"><span>Ajustes</span></button>
+  </nav>
+
+  <!-- Ficha de una película, episodio o serie -->
+  <section id="detalle" class="detalle" hidden aria-label="Ficha"></section>
+
+  <!-- Reproductor -->
+  <section id="reproductor" class="reproductor" hidden aria-label="Reproductor de vídeo">
+    <video id="video" playsinline webkit-playsinline preload="metadata"></video>
+    <div id="subtitulos" class="subtitulos" aria-live="off"></div>
+    <div id="destello" class="destello" aria-hidden="true"></div>
+
+    <div class="rep-superior controles-rep">
+      <button id="rep-cerrar" class="boton-rep" type="button">‹ Volver</button>
+      <div class="rep-titulos">
+        <strong id="rep-titulo"></strong>
+        <small id="rep-subtitulo"></small>
+      </div>
+      <button id="rep-siguiente" class="boton-rep" type="button" hidden>Siguiente ›</button>
+    </div>
+
+    <div class="rep-inferior controles-rep">
+      <div class="rep-tiempos mono"><span id="rep-actual">0:00</span><span id="rep-restante">-0:00</span></div>
+      <input id="rep-progreso" type="range" min="0" max="1000" value="0" aria-label="Progreso del vídeo">
+      <div class="rep-botones">
+        <button id="rep-atras" class="boton-rep cuadrado" type="button" aria-label="Retroceder 10 segundos">−10</button>
+        <button id="rep-play" class="boton-play" type="button" aria-label="Reproducir o pausar">▶</button>
+        <button id="rep-adelante" class="boton-rep cuadrado" type="button" aria-label="Adelantar 10 segundos">+10</button>
+        <span class="rep-espacio"></span>
+        <button id="rep-velocidad" class="boton-rep" type="button">1×</button>
+        <button id="rep-subs" class="boton-rep" type="button">Subs</button>
+        <button id="rep-pip" class="boton-rep" type="button">PiP</button>
+        <button id="rep-airplay" class="boton-rep" type="button" hidden>AirPlay</button>
+        <button id="rep-pantalla" class="boton-rep" type="button">Pantalla</button>
+      </div>
+      <div id="rep-subs-panel" class="rep-subs-panel" hidden>
+        <span id="rep-subs-nombre">Sin subtítulos</span>
+        <button id="rep-subs-menos" class="boton-rep" type="button">−0,5 s</button>
+        <span id="rep-subs-retraso" class="mono">0,0 s</span>
+        <button id="rep-subs-mas" class="boton-rep" type="button">+0,5 s</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="importando" class="importando" hidden role="status">
+    <div class="importando-caja">
+      <p class="versalitas dorado">Importando</p>
+      <h2 id="importando-titulo">Preparando…</h2>
+      <p id="importando-detalle"></p>
+      <div class="barra-importacion"><span id="importando-barra"></span></div>
+      <p class="nota">No cierres la app mientras copia vídeos grandes.</p>
+    </div>
+  </div>
+
+  <input id="selector-subtitulos" type="file" accept=".srt,.vtt,.ass" hidden>
+  <input id="selector-cartel" type="file" accept="image/*" hidden>
+  <div id="toast" class="toast" hidden role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
