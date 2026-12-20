@@ -1,7 +1,7 @@
 // Service worker de Herencia · Vídeo.
 // Solo cachea la carcasa; las películas viven en OPFS/IndexedDB del teléfono.
 
-const CACHE = "herencia-video-v1";
+const CACHE = "herencia-video-v2";
 const CARCASA = [
   "./",
   "./index.html",

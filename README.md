@@ -2,6 +2,8 @@
 
 PWA local de películas y series para el iPhone de Gothan, hermana de Herencia · Música.
 
+Interfaz «Sala oscura» desde diciembre de 2026: carbón cálido, fotogramas anchos 16:9 con el título debajo, serif en títulos y dorado viejo solo para progreso, reproducir y pestaña activa. Continuar viendo reproduce al toque.
+
 ## Qué hace la V1
 
 - Importa MP4, MOV y M4V desde Archivos y los guarda dentro de la app.
