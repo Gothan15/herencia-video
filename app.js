@@ -333,13 +333,17 @@ function metaVideo(video) {
 
 function cartelHTML(video, clase = "") {
   const url = urlCartel(video);
-  const pct = progreso(video);
   return `<div class="cartel-marco ${clase}">
     ${url ? `<img class="cartel" src="${url}" alt="">` : `<div class="cartel-vacio">${escapar(video.titulo)}</div>`}
     ${video.tipo === "serie" ? `<span class="insignia">T${video.temporada || 1} E${video.episodio || 1}</span>` : ""}
     ${video.visto ? `<span class="insignia visto">Visto</span>` : ""}
-    ${pct > 1 && !video.visto ? `<div class="progreso-tarjeta"><span style="width:${pct}%"></span></div>` : ""}
   </div>`;
+}
+
+function barraProgreso(video) {
+  const pct = progreso(video);
+  return pct > 1 && !video.visto
+    ? `<div class="progreso-tarjeta"><span style="width:${pct}%"></span></div>` : "";
 }
 
 function tarjetaHTML(video) {
@@ -347,6 +351,7 @@ function tarjetaHTML(video) {
     ${cartelHTML(video)}
     <div class="tarjeta-titulo">${escapar(video.tipo === "serie" && video.tituloEpisodio ? video.tituloEpisodio : video.titulo)}</div>
     <div class="tarjeta-meta">${escapar(video.tipo === "serie" ? `${video.titulo} · ${metaVideo(video)}` : metaVideo(video))}</div>
+    ${barraProgreso(video)}
   </button>`;
 }
 
@@ -380,9 +385,9 @@ function agruparSeries(videos) {
   return [...grupos.values()].sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
 }
 
-function seccionHTML(numero, titulo, interior) {
+function seccionHTML(lado, titulo, interior) {
   return `<section class="seccion">
-    <div class="seccion-cabecera"><h2>${escapar(titulo)}</h2><span class="versalitas">${numero}</span></div>
+    <div class="seccion-cabecera"><h2>${escapar(titulo)}</h2>${lado ? `<span class="versalitas">${escapar(lado)}</span>` : ""}</div>
     ${interior}
   </section>`;
 }
@@ -393,8 +398,14 @@ function renderizar() {
   const peliculas = estado.videos.filter((v) => v.tipo !== "serie").length;
   const episodios = total - peliculas;
   $("#resumen").textContent = total
-    ? `${peliculas} película${peliculas === 1 ? "" : "s"} · ${episodios} episodio${episodios === 1 ? "" : "s"}`
+    ? `${total} título${total === 1 ? "" : "s"}`
     : "Sin vídeos todavía";
+  $("#titulo-vista").textContent = {
+    inicio: estado.videos.some((v) => v.posicion > 10 && !v.visto) ? "Seguir viendo" : "Tu colección",
+    peliculas: "Películas",
+    series: "Series",
+    ajustes: "Ajustes",
+  }[estado.vista];
   $("#vacio").hidden = total > 0 || estado.vista === "ajustes";
 
   const contenido = $("#contenido");
@@ -415,17 +426,17 @@ function renderizar() {
   if (estado.vista === "peliculas") {
     const lista = visibles.filter((v) => v.tipo !== "serie");
     contenido.innerHTML = lista.length
-      ? seccionHTML("01", "Películas", `<div class="rejilla">${lista.map(tarjetaHTML).join("")}</div>`)
+      ? `<div class="rejilla">${lista.map(tarjetaHTML).join("")}</div>`
       : `<p class="sin-resultados">Todavía no hay películas en la biblioteca.</p>`;
   } else if (estado.vista === "series") {
     const grupos = agruparSeries(visibles);
     contenido.innerHTML = grupos.length
-      ? seccionHTML("01", "Series", `<div class="rejilla">${grupos.map((g) => `
+      ? `<div class="rejilla">${grupos.map((g) => `
           <button class="tarjeta" type="button" data-serie="${escapar(g.clave)}">
             ${cartelHTML(g.representante)}
             <div class="tarjeta-titulo">${escapar(g.titulo)}</div>
             <div class="tarjeta-meta">${g.temporadas} temporada${g.temporadas === 1 ? "" : "s"} · ${g.episodios.length} episodios</div>
-          </button>`).join("")}</div>`)
+          </button>`).join("")}</div>`
       : `<p class="sin-resultados">Todavía no hay series en la biblioteca.</p>`;
   } else {
     const continuar = visibles
@@ -435,33 +446,61 @@ function renderizar() {
     const favoritos = visibles.filter((v) => v.favorito).slice(0, 12);
     let html = "";
     if (continuar.length) {
-      html += seccionHTML("01", "Continuar viendo", `<div class="continuar">${continuar.map((v) => `
-        <button class="tarjeta-ancha" type="button" data-abrir="${v.id}">
+      const heroe = continuar[0];
+      const quedan = (v) => `Quedan ${formatearDuracion(Math.max(0, v.duracion - v.posicion))}`;
+      html += `<button class="heroe" type="button" data-reproducir="${heroe.id}" aria-label="Seguir viendo ${escapar(heroe.titulo)}">
           <div class="cartel-marco">
-            ${urlCartel(v) ? `<img class="cartel" src="${urlCartel(v)}" alt="">` : `<div class="cartel-vacio">${escapar(v.titulo)}</div>`}
+            ${urlCartel(heroe) ? `<img class="cartel" src="${urlCartel(heroe)}" alt="">` : `<div class="cartel-vacio">${escapar(heroe.titulo)}</div>`}
             <span class="play-flotante">▶</span>
-            <div class="progreso-tarjeta"><span style="width:${progreso(v)}%"></span></div>
           </div>
-          <div class="tarjeta-titulo">${escapar(v.tipo === "serie" ? `${v.titulo} · T${v.temporada} E${v.episodio}` : v.titulo)}</div>
-          <div class="tarjeta-meta">Quedan ${formatearDuracion(Math.max(0, v.duracion - v.posicion))}</div>
-        </button>`).join("")}</div>`);
+        </button>
+        <button class="fila-texto" type="button" data-abrir="${heroe.id}">
+          <div class="heroe-titulo">${escapar(heroe.tipo === "serie" && heroe.tituloEpisodio ? heroe.tituloEpisodio : heroe.titulo)}</div>
+        </button>
+        ${barraProgreso(heroe)}
+        <p class="heroe-meta">${escapar(heroe.tipo === "serie" ? `${heroe.titulo} · T${heroe.temporada} E${heroe.episodio} · ` : "")}${quedan(heroe)}${heroe.ano ? ` · ${heroe.ano}` : ""}</p>`;
+      if (continuar.length > 1) {
+        html += `<div class="filas-continuar">${continuar.slice(1).map((v) => `
+          <div class="fila-continuar">
+            <button class="heroe" type="button" data-reproducir="${v.id}" aria-label="Seguir viendo ${escapar(v.titulo)}">
+              <div class="cartel-marco">
+                ${urlCartel(v) ? `<img class="cartel" src="${urlCartel(v)}" alt="">` : `<div class="cartel-vacio">${escapar(v.titulo)}</div>`}
+                <span class="play-flotante">▶</span>
+              </div>
+            </button>
+            <button class="fila-texto" type="button" data-abrir="${v.id}">
+              <div class="fila-titulo">${escapar(v.tipo === "serie" && v.tituloEpisodio ? v.tituloEpisodio : v.titulo)}</div>
+              <div class="tarjeta-meta">${escapar(v.tipo === "serie" ? `${v.titulo} · T${v.temporada} E${v.episodio} · ` : "")}${quedan(v)}</div>
+              ${barraProgreso(v)}
+            </button>
+          </div>`).join("")}</div>`;
+      }
     }
-    html += seccionHTML(continuar.length ? "02" : "01", "Añadido recientemente",
-      `<div class="rejilla">${visibles.slice(0, 24).map(tarjetaHTML).join("")}</div>`);
     if (favoritos.length) {
-      html += seccionHTML("03", "Favoritos", `<div class="rejilla">${favoritos.map(tarjetaHTML).join("")}</div>`);
+      html += seccionHTML(`${favoritos.length} guardado${favoritos.length === 1 ? "" : "s"}`, "Favoritos",
+        `<div class="rejilla">${favoritos.map(tarjetaHTML).join("")}</div>`);
     }
+    html += seccionHTML("", "Recién añadido",
+      `<div class="rejilla">${visibles.slice(0, 24).map(tarjetaHTML).join("")}</div>`);
+    html += `<p class="fin-coleccion">Tu colección, en este iPhone. Nada más.</p>`;
     contenido.innerHTML = html;
   }
 
   $$("[data-abrir]").forEach((b) => b.addEventListener("click", () => abrirDetalle(b.dataset.abrir)));
   $$("[data-serie]").forEach((b) => b.addEventListener("click", () => abrirSerie(b.dataset.serie)));
+  // Continuar viendo reproduce al toque; el archivo se prepara al apoyar el dedo
+  // para que el play salga dentro del gesto en iOS.
+  $$("[data-reproducir]").forEach((b) => {
+    const video = estado.videos.find((v) => v.id === b.dataset.reproducir);
+    if (!video) return;
+    b.addEventListener("pointerdown", () => prepararReproduccion(video).catch(() => {}), { once: true });
+    b.addEventListener("click", () => reproducir(video, video.posicion || 0));
+  });
   actualizarAlmacenamiento();
 }
 
 function ajustesHTML() {
-  return `<section class="seccion">
-    <div class="seccion-cabecera"><h2>Ajustes</h2><span class="versalitas">Local</span></div>
+  return `<section>
     <div class="ajustes-tarjeta">
       <h3>Almacenamiento</h3>
       <p id="ajustes-almacenamiento">Calculando…</p>
@@ -521,26 +560,21 @@ function abrirSerie(clave) {
   const representante = grupo.representante;
   const temporadas = [...new Set(grupo.episodios.map((v) => v.temporada || 1))].sort((a, b) => a - b);
   $("#detalle").innerHTML = `<div class="detalle-interior">
-    <button class="pill detalle-volver" type="button" data-cerrar>‹ Volver</button>
-    <div class="detalle-cabecera">
-      ${cartelHTML(representante)}
-      <div>
-        <p class="versalitas dorado">Serie</p>
-        <h2>${escapar(grupo.titulo)}</h2>
-        <p class="detalle-meta">${grupo.temporadas} temporada${grupo.temporadas === 1 ? "" : "s"} · ${grupo.episodios.length} episodios<br>
-        ${grupo.episodios.filter((v) => v.visto).length} vistos</p>
-      </div>
-    </div>
+    <button class="detalle-volver" type="button" data-cerrar>‹ Volver</button>
+    <p class="versalitas dorado detalle-programa">Serie</p>
+    ${cartelHTML(representante)}
+    <h2>${escapar(grupo.titulo)}</h2>
+    <p class="detalle-meta">${grupo.temporadas} temporada${grupo.temporadas === 1 ? "" : "s"} · ${grupo.episodios.length} episodios · ${grupo.episodios.filter((v) => v.visto).length} vistos</p>
     ${temporadas.map((temporada) => `
       <div class="detalle-bloque"><h3>Temporada ${temporada}</h3>
       ${grupo.episodios.filter((v) => (v.temporada || 1) === temporada).map((v) => `
         <button class="episodio" type="button" data-abrir="${v.id}">
-          <span class="episodio-numero">E${v.episodio}</span>
+          ${cartelHTML(v)}
           <span class="episodio-textos">
-            <strong>${escapar(v.tituloEpisodio || `Episodio ${v.episodio}`)}</strong>
+            <strong><span class="episodio-numero">E${v.episodio}</span> · ${escapar(v.tituloEpisodio || `Episodio ${v.episodio}`)}</strong>
             <small>${escapar(metaVideo(v))}${v.posicion > 10 && !v.visto ? ` · Quedan ${formatearDuracion(v.duracion - v.posicion)}` : ""}</small>
           </span>
-          <span>${v.visto ? "✓" : "›"}</span>
+          <span class="episodio-estado${v.visto ? " visto" : ""}">${v.visto ? "visto" : "›"}</span>
         </button>`).join("")}
       </div>`).join("")}
   </div>`;
@@ -568,21 +602,18 @@ async function abrirDetalle(id) {
   const subs = await bdObtener("subtitulos", id).catch(() => null);
   const puedeContinuar = video.posicion > 10 && !video.visto;
   $("#detalle").innerHTML = `<div class="detalle-interior">
-    <button class="pill detalle-volver" type="button" data-cerrar>‹ Volver</button>
-    <div class="detalle-cabecera">
-      ${cartelHTML(video)}
-      <div>
-        <p class="versalitas dorado">${video.tipo === "serie" ? `Serie · T${video.temporada} E${video.episodio}` : "Película"}</p>
-        <h2>${escapar(video.tipo === "serie" && video.tituloEpisodio ? video.tituloEpisodio : video.titulo)}</h2>
-        <p class="detalle-meta">${escapar(video.tipo === "serie" ? `${video.titulo} · ` : "")}${escapar(metaVideo(video))}<br>
-        ${puedeContinuar ? `Vas por ${formatearReloj(video.posicion)} · quedan ${formatearDuracion(video.duracion - video.posicion)}` : video.visto ? "Marcado como visto" : "Sin empezar"}</p>
-      </div>
-    </div>
+    <button class="detalle-volver" type="button" data-cerrar>‹ Volver</button>
+    <p class="versalitas dorado detalle-programa">${video.tipo === "serie" ? `Serie · T${video.temporada} E${video.episodio}` : "Programa de sala"}</p>
+    ${cartelHTML(video)}
+    <h2>${escapar(video.tipo === "serie" && video.tituloEpisodio ? video.tituloEpisodio : video.titulo)}</h2>
+    <p class="detalle-meta">${escapar(video.tipo === "serie" ? `${video.titulo} · ` : "")}${escapar(metaVideo(video))}${subs ? ` · subs ${escapar(subs.nombre)}` : ""}<br>
+    ${puedeContinuar ? `Vas por ${formatearReloj(video.posicion)} · quedan ${formatearDuracion(video.duracion - video.posicion)}` : video.visto ? "Marcado como visto" : "Sin empezar"}</p>
+    ${barraProgreso(video)}
 
     <div class="detalle-acciones">
       <button id="detalle-play" class="pill pill-solida grande" type="button" disabled>Preparando…</button>
       ${puedeContinuar ? `<button id="detalle-inicio" class="pill" type="button">Desde el inicio</button>` : ""}
-      <button id="detalle-favorito" class="pill" type="button">${video.favorito ? "★ Favorito" : "☆ Favorito"}</button>
+      <button id="detalle-favorito" class="pill" type="button">${video.favorito ? "★ Favorita" : "☆ Guardar"}</button>
       <button id="detalle-visto" class="pill" type="button">${video.visto ? "Marcar no visto" : "Marcar visto"}</button>
     </div>
 
@@ -637,7 +668,7 @@ async function abrirDetalle(id) {
     const boton = $("#detalle-play");
     if (!boton || estado.detalleId !== id) return;
     boton.disabled = false;
-    boton.textContent = puedeContinuar ? "▶ Continuar" : "▶ Reproducir";
+    boton.textContent = puedeContinuar ? `▶ Seguir · quedan ${formatearDuracion(video.duracion - video.posicion)}` : "▶ Reproducir";
   }).catch(() => {
     const boton = $("#detalle-play");
     if (boton) boton.textContent = "Archivo no disponible";
@@ -1056,11 +1087,6 @@ async function cargarBiblioteca() {
   renderizar();
 }
 
-function aplicarTemaGuardado() {
-  const tema = localStorage.getItem("herencia-video-tema");
-  if (tema) document.documentElement.dataset.tema = tema;
-}
-
 function enlazarInterfaz() {
   const abrirSelector = () => $("#selector-archivos").click();
   $("#btn-importar").addEventListener("click", abrirSelector);
@@ -1100,23 +1126,15 @@ function enlazarInterfaz() {
   $("#orden").addEventListener("change", (evento) => { estado.orden = evento.target.value; renderizar(); });
   $$(".navegacion button").forEach((boton) => boton.addEventListener("click", () => {
     estado.vista = boton.dataset.vista;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0 });
     renderizar();
   }));
-  $("#btn-tema").addEventListener("click", () => {
-    const oscuroSistema = matchMedia("(prefers-color-scheme: dark)").matches;
-    const actual = document.documentElement.dataset.tema || (oscuroSistema ? "oscuro" : "claro");
-    const nuevo = actual === "oscuro" ? "claro" : "oscuro";
-    document.documentElement.dataset.tema = nuevo;
-    localStorage.setItem("herencia-video-tema", nuevo);
-  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) guardarProgreso(true);
   });
   window.addEventListener("pagehide", () => { guardarProgreso(true); });
 }
 
-aplicarTemaGuardado();
 enlazarInterfaz();
 enlazarReproductor();
 cargarBiblioteca().catch(() => mostrarToast("No se pudo abrir la biblioteca local"));
