@@ -72,7 +72,7 @@ input[type="search"], select, .campo input, .campo select {
   outline: none; font-size: 1rem;
 }
 input[type="search"]::placeholder { color: var(--texto-suave); }
-.orden select { width: auto; font-family: var(--mono); font-size: .82rem; letter-spacing: .04em; }
+.orden select { width: auto; min-width: 140px; font-family: var(--mono); font-size: .82rem; letter-spacing: .04em; }
 .acciones-principales { display: flex; align-items: center; justify-content: flex-end; margin: 0 0 6px; }
 
 /* Secciones y rejilla de fotogramas */
@@ -105,7 +105,7 @@ input[type="search"]::placeholder { color: var(--texto-suave); }
 }
 .tarjeta-meta {
   font-family: var(--mono); font-size: .6875rem; letter-spacing: .04em;
-  color: var(--texto-suave); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--texto-suave); margin-top: 4px; line-height: 1.6;
 }
 .progreso-tarjeta { height: 3px; background: var(--riel); border-radius: 2px; overflow: hidden; margin-top: 8px; }
 .progreso-tarjeta span { display: block; height: 100%; background: var(--dorado); }
@@ -131,6 +131,7 @@ input[type="search"]::placeholder { color: var(--texto-suave); }
 }
 .fila-continuar .play-flotante { width: 38px; height: 38px; right: 8px; bottom: 8px; font-size: .8rem; }
 .fila-texto { text-align: left; min-width: 0; }
+.fila-texto .tarjeta-meta { white-space: normal; line-height: 1.6; }
 .fila-titulo { font-family: var(--serif); font-weight: 700; font-size: 1.13rem; line-height: 1.15; }
 .fin-coleccion {
   font-family: var(--serif); font-style: italic; color: var(--texto-suave);
@@ -261,6 +262,7 @@ input[type="search"]::placeholder { color: var(--texto-suave); }
   padding: calc(12px + env(safe-area-inset-top)) 16px 34px;
   background: linear-gradient(rgba(0, 0, 0, .78), transparent);
 }
+.rep-superior .boton-rep { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 1.15rem; }
 .rep-titulos { flex: 1; min-width: 0; padding-top: 4px; }
 .rep-titulos strong {
   display: block; font-family: var(--serif); font-size: 1.15rem; line-height: 1.2;
@@ -326,11 +328,14 @@ input[type="search"]::placeholder { color: var(--texto-suave); }
   .fila-continuar { grid-template-columns: 180px 1fr; }
   .detalle-acciones .pill-solida { flex-basis: auto; flex-grow: 2; }
 }
+@media (orientation: portrait) {
+  .subtitulos { bottom: calc(205px + env(safe-area-inset-bottom)); }
+}
 @media (max-width: 420px) {
   main, .membrete { padding-left: 18px; padding-right: 18px; }
   .detalle { padding-left: 18px; padding-right: 18px; }
   .campo-fila { grid-template-columns: 1fr 1fr; }
-  .orden select { max-width: 118px; }
+  .orden select { min-width: 132px; padding-left: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
